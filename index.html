@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Eggshell Valley</title>
+<meta name="description" content="Play Eggshell Valley: a cel-shaded 3D dinosaur survival game. Hatch cute dinos, raise a pack, and survive the night with friends.">
+<meta property="og:title" content="Eggshell Valley">
+<meta property="og:description" content="Hatch cute dinosaurs, raise a pack, and survive the night with up to 8 friends. Free to play in your browser.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@800&family=Nunito:wght@600;800&display=swap">
+<script>
+  // Send players straight to the game, keeping any invitation (?room=CODE).
+  var GAME = 'https://eggshell-valley-last-nursery.anthonymarino45.chatgpt.site/';
+  location.replace(GAME + location.search + location.hash);
+</script>
+<style>
+  :root { --bg:#18201a; --panel:#232e25; --shell:#fff4dc; --dim:#cbc3a3; --yolk:#ffc94a; color-scheme:dark; }
+  html, body { height:100%; margin:0; }
+  body { background:radial-gradient(circle at 50% 30%, #2c4a2f 0%, var(--bg) 70%); color:var(--shell); font-family:'Nunito',system-ui,sans-serif;
+    display:grid; place-items:center; text-align:center; padding:24px 16px; box-sizing:border-box; }
+  main { display:grid; gap:18px; justify-items:center; max-width:520px; }
+  h1 { margin:0; font:800 clamp(44px,10vw,76px)/.95 'Baloo 2','Trebuchet MS',sans-serif; color:var(--yolk); text-shadow:0 4px 0 #8a4f12; }
+  p { margin:0; font-size:17px; line-height:1.45; color:var(--dim); }
+  a.play { display:inline-block; font:800 22px 'Baloo 2','Trebuchet MS',sans-serif; color:#18201a; text-decoration:none;
+    background:radial-gradient(circle at 35% 30%,#fff7da 0%,var(--yolk) 55%,#e09a1f 100%); padding:14px 34px; border-radius:999px; box-shadow:0 6px 0 #9a5a14; }
+  a.play:focus-visible { outline:3px solid var(--shell); outline-offset:4px; }
+  small { color:var(--dim); font-size:13px; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Eggshell Valley</h1>
+  <p>Hatch cute dinosaurs, raise a pack, and survive the night with up to 8 friends.</p>
+  <a class="play" id="play" href="https://eggshell-valley-last-nursery.anthonymarino45.chatgpt.site/">Play now</a>
+  <small>Opening the game… Best on a computer with a keyboard and mouse.</small>
+</main>
+<script>
+  document.getElementById('play').href = GAME + location.search + location.hash;
+</script>
+</body>
+</html>
