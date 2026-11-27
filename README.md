@@ -15,6 +15,7 @@ Free, runs in your browser, nothing to download. Best on a computer with a keybo
 | Mouse / click | Look / attack |
 | E | Gather, pick up, pet, talk, repair |
 | F | Eat |
+| I | Inventory (click food to eat it) |
 | C / B / J | Crafting and engrams / Dino Book / story journal |
 | 1–4 | Weapons: club, spear, slingshot, bow |
 | K | Level up |

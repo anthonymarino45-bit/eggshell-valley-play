@@ -122,7 +122,57 @@ function boxClick(e) {
   SFX.pick(); renderBox(); SV.saveT = Math.min(SV.saveT, 2);
 }
 const _frClosePanels = closePanels;
-closePanels = function () { _frClosePanels(); $('boxP').hidden = true; FR.box = null; };
+closePanels = function () { _frClosePanels(); $('boxP').hidden = true; $('invP').hidden = true; FR.box = null; };
+// ---------- inventory panel (I) ----------
+const ITEMS = {
+  wood:['Wood', '#a0703d', 'For tools, building and forge fuel.'],
+  stone:['Stone', '#9a968a', 'For tools, walls and campfires.'],
+  fiber:['Fiber', '#9cc95a', 'Rope for tools, armor and beds.'],
+  flint:['Flint', '#55565e', 'For arrows and spike fences.'],
+  hide:['Hide', '#9c6b43', 'For armor, saddles and waterskins.'],
+  ore:['Metal ore', '#6d6f7a', 'Smelt it into ingots at a Forge.'],
+  ingot:['Metal ingots', '#b8c2cc', 'For metal tools, armor and walls.'],
+  berry:['Berries', '#e8304a', 'Click to eat: +11 hunger. Plant-eaters love them.'],
+  meat:['Raw meat', '#c4544a', 'Click to eat (it hurts a bit), or cook it at a campfire.'],
+  cooked:['Cooked meat', '#8a4a22', 'Click to eat: +38 hunger, +10 health.'],
+  kibble:['Dino Kibble', '#d8a25a', 'Tames any dino three times faster.'],
+  snooze:['Snooze Pebbles', '#b9a8ff', 'Slingshot ammo that makes dinos sleepy.'],
+  arrow:['Flint Arrows', '#c9b48a', 'Bow ammo.'],
+  tarrow:['Snooze Arrows', '#9b7cff', 'Bow ammo that knocks dinos out.'],
+  tonic:['Snooze Tonic', '#c9b8ff', 'Press T next to a sleeping dino to keep it asleep.'],
+};
+const ITEM_GROUPS = [['Resources', ['wood', 'stone', 'fiber', 'flint', 'hide', 'ore', 'ingot']], ['Food', ['berry', 'meat', 'cooked', 'kibble']], ['Ammo and tonics', ['snooze', 'arrow', 'tarrow', 'tonic']]];
+const FOOD = {berry:[11, 0, 'Ate berries. Hunger +11.'], cooked:[38, 10, 'Ate cooked meat. Hunger +38, health +10.'], meat:[18, -4, 'Raw meat. Filling, but your tummy hurts a bit.']};
+function eatItem(k) {
+  const f = FOOD[k]; if (!f || !P.alive || !(P.inv[k] > 0)) return;
+  if (P.hunger > 97) { toast("You're not hungry right now."); return; }
+  P.inv[k]--; P.hunger = Math.min(100, P.hunger + f[0]); P.hp = Math.max(1, Math.min(P.maxHp, P.hp + f[1]));
+  SFX.eat(); toast(f[2]);
+}
+function gearList() {
+  const t = SV.tools, g = [];
+  if (t.hatchet) g.push(t.mhatchet ? 'Metal Hatchet' : 'Stone Hatchet');
+  if (t.pick) g.push(t.mpick ? 'Metal Pick' : 'Stone Pick');
+  if (t.spear) g.push(t.pike ? 'Metal Pike' : 'Stone Spear');
+  if (t.sling) g.push('Slingshot');
+  if (t.bow) g.push('Hunting Bow');
+  if (t.armor) g.push(t.marmor ? 'Metal Armor' : 'Hide Armor');
+  if (t.saddle) g.push('Riding Saddle');
+  if (t.skin) g.push(`Waterskin ${SV.skin}/3`);
+  return g;
+}
+function renderInv() {
+  if ($('invP').hidden) return;
+  const tile = k => { const [name, col] = ITEMS[k], n = P.inv[k] || 0;
+    return `<button class="itile ${n ? '' : 'none'} ${FOOD[k] && n ? 'use' : ''}" data-k="${k}"><i style="background:${col}"></i><span>${name}</span><b>${n}</b></button>`; };
+  const gear = gearList(), eggs = P.carry.map(sp => specOf(sp) ? specOf(sp).name : sp);
+  const html = ITEM_GROUPS.map(([title, keys]) => `<h4 class="ihead">${title}</h4><div class="igrid">${keys.map(tile).join('')}</div>`).join('') +
+    `<h4 class="ihead">Gear</h4><div class="igear">${gear.length ? gear.map(x => `<span>${x}</span>`).join('') : '<em>No tools yet. Craft a Stone Hatchet and Stone Pick (C).</em>'}</div>` +
+    `<h4 class="ihead">Eggs <small>${P.carry.length}/3</small></h4><div class="igear">${eggs.length ? eggs.map(x => `<span class="egg">${x} egg</span>`).join('') : '<em>Not carrying any eggs.</em>'}</div>`;
+  if ($('invBody').innerHTML !== html) $('invBody').innerHTML = html;
+}
+function toggleInv() { togglePanel('invP'); $('invInfo').textContent = 'Point at an item to see what it is for. Click food to eat it.'; renderInv(); }
+
 
 // ---------- supply drops ----------
 const DROP_TIERS = [
@@ -397,6 +447,8 @@ const _frSvKey = svKey;
 svKey = function (code) {
   if (!$('boxP').hidden && (code === 'Escape' || code === 'KeyE')) { closePanels(); return true; }
   if (code === 'KeyM') { toggleMap(); return true; }
+  if (code === 'KeyI') { if (SV.build) exitBuild(); toggleInv(); return true; }
+  if (code === 'Escape' && !$('invP').hidden) { closePanels(); return true; }
   if (code === 'Escape' && !$('mapP').hidden) { toggleMap(false); return true; }
   if (!SV.build) {
     if (code === 'KeyH') { cycleStance(); return true; }
@@ -425,6 +477,11 @@ updateHUD = function () {
     if (c.want && !el.querySelector('.want')) el.insertAdjacentHTML('beforeend', `<span class="want">♥ wants ${WANTS[c.want]}${c.want === 'walk' ? ` · ${Math.floor(c.walkT / 12 * 100)}%` : ''}</span>`);
   });
   if (FR.box) renderBox();
+  renderInv();
+  // Quick bar: the essentials in one row. Everything else lives in the inventory (I).
+  const qb = slot('#a0703d', 'Wood', inv.wood) + slot('#9a968a', 'Stone', inv.stone) + slot('#9cc95a', 'Fiber', inv.fiber) + slot('#e8304a', 'Berries', inv.berry) +
+    slot('#ffc94a', 'Eggs', P.carry.length + '/3') + '<div class="slot invkey"><kbd>I</kbd>Inventory</div>';
+  if ($('inv').innerHTML !== qb) $('inv').innerHTML = qb;
 };
 
 const _frDrawMini = drawMini;
@@ -473,9 +530,12 @@ function frReset() {
 (function frInit() {
   $('hud').insertAdjacentHTML('beforeend', '<div id="boxP" class="panel" hidden><h3>Storage box <small>click a number to move it · E to close</small></h3><div class="boxhead"><span>You</span><span></span><span>Box</span></div><div id="boxBody"></div></div>');
   $('boxBody').addEventListener('click', boxClick);
+  $('hud').insertAdjacentHTML('beforeend', '<div id="invP" class="panel" hidden><h3>Inventory <small>I to close</small></h3><div id="invBody"></div><p id="invInfo"></p></div>');
+  $('invBody').addEventListener('click', e => { const t = e.target.closest('[data-k]'); if (t && FOOD[t.dataset.k]) { eatItem(t.dataset.k); renderInv(); } });
+  $('invBody').addEventListener('mouseover', e => { const t = e.target.closest('[data-k]'); if (t) { const [name, , desc] = ITEMS[t.dataset.k]; $('invInfo').innerHTML = `<b>${name}</b> · ${desc}`; } });
   $('hud').insertAdjacentHTML('beforeend', `<div id="mapP" class="panel" hidden><h3>Map <small>M to close</small></h3><canvas id="bigMap" width="560" height="560"></canvas>
     <div class="maplegend"><span><i class="me"></i>You</span><span><i style="background:#ffc94a"></i>Camp nest</span><span><i style="background:#93f7bc"></i>Radio</span><span><i class="dia" style="background:#7cc8ff"></i>Beacons</span>
     <span><i style="background:#d8ad5b;border-radius:2px"></i>Your base</span><span><i style="background:#9cff7a"></i>Your dinos</span><span><i style="background:#ffd84a"></i>Eggs</span><span><i style="background:#e8c46a"></i>Metal ore</span>
     <span><i class="dia" style="background:#c48cff"></i>Supply drops</span><span><i style="background:#ff2a2a"></i>Alphas</span><span><i style="background:#8a5a33"></i>Your bag</span></div></div>`);
-  document.querySelector('#title .controls').insertAdjacentHTML('beforeend', '<div><kbd>H</kbd> Pack stance</div><div><kbd>T</kbd> Snooze Tonic</div>');
+  document.querySelector('#title .controls').insertAdjacentHTML('beforeend', '<div><kbd>I</kbd> Inventory</div><div><kbd>H</kbd> Pack stance</div><div><kbd>T</kbd> Snooze Tonic</div>');
 })();

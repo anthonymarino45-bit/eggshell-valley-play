@@ -5,7 +5,8 @@
 .lvlrow .track{height:6px} #xpF{background:var(--yolk)}
 .lvlrow span{font-variant-numeric:tabular-nums;color:var(--shell)}
 
-#inv{max-width:300px}
+div#inv.panel{max-width:290px;flex-wrap:wrap}
+#inv .invkey{color:var(--shell)} #inv .invkey kbd{font:800 11px var(--fd);background:var(--yolk);color:var(--ink);border-radius:5px;padding:0 5px}
 #hotbar{position:absolute;left:50%;bottom:calc(12px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);display:flex;gap:5px}
 .hslot{display:flex;align-items:center;gap:6px;background:var(--panel);border:2px solid var(--panel-line);border-radius:12px;padding:5px 10px;font-size:12px;font-weight:800;color:var(--shell);white-space:nowrap}
 .hslot kbd{font:800 12px var(--fd);background:rgba(255,244,220,.14);border-radius:6px;padding:0 6px;color:var(--yolk)}
@@ -82,3 +83,20 @@ button.rec:hover{background:rgba(255,244,220,.06)}
 .maplegend i{width:9px;height:9px;border-radius:50%;display:inline-block;border:1px solid rgba(255,255,255,.6)}
 .maplegend i.dia{border-radius:1px;transform:rotate(45deg)}
 .maplegend i.me{width:0;height:0;border:5px solid transparent;border-bottom:9px solid #fff;border-top:0;border-radius:0}
+/* Inventory panel (I) */
+div#invP.panel{position:absolute;pointer-events:auto;left:50%;top:50%;transform:translate(-50%,-50%);width:min(560px,94vw);max-height:82vh;overflow:auto;background:rgba(19,27,20,.95);padding:14px 16px}
+.ihead{margin:12px 2px 6px;font:800 12px var(--fd);letter-spacing:.06em;text-transform:uppercase;color:var(--dim);display:flex;gap:6px;align-items:baseline}
+.ihead:first-child{margin-top:2px} .ihead small{font-size:12px;color:var(--yolk)}
+.igrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(122px,1fr));gap:6px}
+.itile{display:grid;grid-template-columns:auto 1fr;grid-template-rows:auto auto;gap:2px 8px;align-items:center;text-align:left;padding:8px 10px;border-radius:12px;border:1px solid var(--panel-line);background:rgba(0,0,0,.25);color:var(--shell);font:inherit;cursor:default}
+.itile i{grid-row:span 2;width:22px;height:22px;border-radius:7px;box-shadow:inset 0 -3px 0 rgba(0,0,0,.25)}
+.itile span{font-size:11px;font-weight:700;color:var(--dim);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.itile b{font:800 18px/1 var(--fd);font-variant-numeric:tabular-nums}
+.itile.none{opacity:.35}
+.itile:hover{border-color:rgba(255,244,220,.35)}
+.itile.use{cursor:pointer} .itile.use:hover{border-color:var(--yolk)}
+.igear{display:flex;flex-wrap:wrap;gap:6px}
+.igear span{padding:5px 10px;border-radius:999px;background:rgba(255,244,220,.08);border:1px solid var(--panel-line);font-size:12px;font-weight:800;color:var(--shell)}
+.igear span.egg{color:var(--yolk)}
+.igear em{font-style:normal;font-size:12px;color:var(--dim)}
+#invInfo{margin:12px 2px 0;min-height:18px;font-size:12px;color:var(--dim)} #invInfo b{color:var(--shell)}
