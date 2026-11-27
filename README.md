@@ -1,16 +1,10 @@
 # Eggshell Valley
 
-A cel-shaded 3D survival game. Hatch 11 kinds of cute dinosaurs, raise a pack, and survive the night together with up to 8 friends.
+A cel-shaded 3D survival game. Hatch 11 kinds of cute dinosaurs, raise a pack, tame wild dinos, build a base and survive the night.
 
 ## ▶ [Play Eggshell Valley](https://anthonymarino45-bit.github.io/eggshell-valley-play/)
 
-Free, runs in your browser, nothing to download. Best on a computer with a keyboard and mouse.
-
-## Play with friends
-
-1. Open the game, type your name, and choose **Host expedition**.
-2. Choose **Copy invite link** and send it to your friends.
-3. They open the link and choose **Join expedition**. They can also type your six-letter join code on the main menu.
+Free, runs in your browser, nothing to download. Best on a computer with a keyboard and mouse. This link is for solo play, and your game saves in your browser (pause with P or Esc to save and quit).
 
 ## Controls
 
@@ -21,6 +15,17 @@ Free, runs in your browser, nothing to download. Best on a computer with a keybo
 | Mouse / click | Look / attack |
 | E | Gather, pick up, pet, talk, repair |
 | F | Eat |
-| C / B / J | Crafting / Dino Book / story journal |
-| G | Pack follow or stay |
-| P / M | Pause / mute |
+| C / B / J | Crafting and engrams / Dino Book / story journal |
+| 1–4 | Weapons: club, spear, slingshot, bow |
+| K | Level up |
+| V | Build mode |
+| R | Ride a tamed dino |
+| Q | Drink from your waterskin |
+| T | Give Snooze Tonic to a sleeping dino |
+| G / H | Pack follow or stay / pack stance |
+| M | World map |
+| P / Esc | Pause menu: save, save & quit, sound |
+
+## Getting started
+
+Pick up fallen branches and loose stones (E) and fiber from berry bushes, then craft a Stone Hatchet and Stone Pick (C). Trees need the hatchet and rocks need the pick.
