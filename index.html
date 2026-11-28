@@ -484,32 +484,79 @@ function pickName(){const free=NAMES.filter(n=>!usedNames.has(n));const n=free.l
 
 // ================= Dino builder =================
 function onEllipsoid(dx,dy,dz,r){const v=new THREE.Vector3(dx,dy,dz).normalize();return[v.x*r[0],v.y*r[1],v.z*r[2]];}
+// Body shapes: [chest vs hips taper, back hump, belly sag]. The torso is one smooth mesh.
+const BODY_SHAPE={tyrant:[.2,.22,.12],raptor:[.22,.18,.06],sauro:[.04,.16,.16],anky:[0,.06,.22],ptero:[.18,.1,0],pachy:[.16,.2,.08],para:[.1,.2,.12],spino:[.14,.14,.06],dilo:[.2,.16,.06],trike:[.06,.16,.14],frill:[.06,.16,.14],stego:[-.14,.34,.1]};
+const DEF_SHAPE=[.08,.15,.1];
+function shapeAt(f,x,y,z){const [taper,hump,sag]=BODY_SHAPE[f]||DEF_SHAPE;const k=1+taper*z;x*=k;y*=k;y*=1+(y>0?hump:sag)*(1-z*z);return [x,y,z];}
+function onBody(f,dx,dy,dz,r){const v=new THREE.Vector3(dx,dy,dz).normalize();const p=shapeAt(f,v.x,v.y,v.z);return [p[0]*r[0],p[1]*r[1],p[2]*r[2]];}
+// Average normals where UV seams split vertices, so the toon shading has no hard seam line.
+function smoothSeams(g){g.computeVertexNormals();const p=g.attributes.position,n=g.attributes.normal,map=new Map();
+  for(let i=0;i<p.count;i++){const k=Math.round(p.getX(i)*1e4)+','+Math.round(p.getY(i)*1e4)+','+Math.round(p.getZ(i)*1e4);let a=map.get(k);if(!a)map.set(k,a=[]);a.push(i);}
+  for(const ids of map.values()){if(ids.length<2)continue;let x=0,y=0,z=0;for(const i of ids){x+=n.getX(i);y+=n.getY(i);z+=n.getZ(i);}const l=Math.hypot(x,y,z)||1;for(const i of ids)n.setXYZ(i,x/l,y/l,z/l);}
+  n.needsUpdate=true;return g;}
+// A sphere with its poles nose-to-tail, so skin textures wrap along the body.
+const SKG=new THREE.SphereGeometry(1,26,18);SKG.rotateX(Math.PI/2);
+const SHIN=new THREE.CylinderGeometry(1,.62,1,14);
+// tail cone: wide at z=0, narrowing to .82 at z=-1, with its texture seam on top so the pale side faces down
+const TAILG=new THREE.CylinderGeometry(.82,1,1,18,1,true);TAILG.rotateY(Math.PI/2);TAILG.rotateX(-Math.PI/2);TAILG.translate(0,0,-.5);
+const bodyGeoCache={};
+function bodyGeo(f){if(bodyGeoCache[f])return bodyGeoCache[f];
+  const g=new THREE.SphereGeometry(1,32,22);g.rotateX(Math.PI/2);const p=g.attributes.position;
+  for(let i=0;i<p.count;i++){const q=shapeAt(f,p.getX(i),p.getY(i),p.getZ(i));p.setXYZ(i,q[0],q[1],q[2]);}
+  return bodyGeoCache[f]=smoothSeams(g);}
+// Painted skin: darker back, pale belly with a crisp edge, and a pattern per body type.
+const SKIN_PAT={raptor:'stripe',tyrant:'stripe',spino:'stripe',para:'stripe',dilo:'spot',sauro:'patch',stego:'spot',pachy:'spot',trike:'band',frill:'spot',anky:'band',ptero:'none'};
+const skinCache={};
+function skinTex(spec,hostile,tail,cyl){
+  const key=[spec.body,spec.belly,spec.accent,spec.form,hostile?1:0,tail?1:0,cyl?1:0].join('|');if(skinCache[key])return skinCache[key];
+  const W=256,H=128,c=document.createElement('canvas');c.width=W;c.height=H;const g=c.getContext('2d'),img=g.createImageData(W,H),d=img.data;
+  const B=new THREE.Color(spec.body),L=new THREE.Color(spec.belly),A=new THREE.Color(spec.accent);
+  const M=hostile?B.clone().multiplyScalar(.58):(SKIN_PAT[spec.form]==='stripe'||SKIN_PAT[spec.form]==='band')?B.clone().multiplyScalar(.8):B.clone().lerp(A,.5), R=B.clone().multiplyScalar(hostile?.84:.94), col=new THREE.Color();
+  const pat=SKIN_PAT[spec.form]||'spot', s=(spec.body%97)/9;
+  for(let py=0;py<H;py++)for(let px=0;px<W;px++){
+    const th=(py+.5)/H*Math.PI,ph=(px+.5)/W*Math.PI*2,st=cyl?1:Math.sin(th),x=-Math.cos(ph)*st,y=-Math.sin(ph)*st,z=Math.cos(th);
+    col.copy(B).lerp(R,clamp(y*1.5-.5,0,1));
+    const bel=clamp((-.5-y)*9,0,1);col.lerp(L,bel);
+    let m=false;
+    if(!tail){
+      if(pat==='stripe')m=y>.12&&Math.sin(z*7+Math.sin(x*3+s)*.6+s)>.62-y*.25;
+      else if(pat==='band')m=y>.3&&Math.sin(z*6+s)>.6;
+      else if(pat!=='none'){const n=Math.sin(x*6.3+s)*Math.sin(z*7.1+s*1.3)+.35*Math.sin(x*11.7+z*10.1+s);m=y>.28&&n>(pat==='patch'?.45:.62);}}
+    if(m)col.lerp(M,hostile?.9:.8);
+    const i=(py*W+px)*4;d[i]=col.r*255;d[i+1]=col.g*255;d[i+2]=col.b*255;d[i+3]=255;}
+  g.putImageData(img,0,0);
+  const t=new THREE.CanvasTexture(c);t.anisotropy=4;return skinCache[key]=t;}
 function buildDino(spec,hostile){
   const f=spec.form, biped=['raptor','tyrant','pachy','spino','dilo'].includes(f), fly=f==='ptero';
   const root=new THREE.Group(), rig=new THREE.Group(); root.add(rig);
-  const mB=toon(spec.body), mL=toon(spec.belly), mA=toon(spec.accent);
-  const D={root,rig,legs:[],tail:[],eyes:[],mats:[mB,mL,mA],form:f,phase:Math.random()*6,seed:Math.random()*10,blink:rand(1,4),mouth:0};
+  const mB=toon(0xffffff,{map:skinTex(spec,hostile,false)}), mT=toon(0xffffff,{map:skinTex(spec,hostile,true)}), mC=toon(0xffffff,{map:skinTex(spec,hostile,true,true)}), mF=toon(spec.body), mL=toon(spec.belly), mA=toon(spec.accent);
+  const claw=hostile?toon(0x3a2f28):HORN;
+  const D={root,rig,legs:[],tail:[],eyes:[],mats:[mB,mT,mC,mF,mL,mA],form:f,phase:Math.random()*6,seed:Math.random()*10,blink:rand(1,4),mouth:0};
   const by=fly?.7:biped?1.15:f==='anky'?.84:.92; const body=new THREE.Group(); body.position.y=by; rig.add(body); D.body=body; D.by=by;
-  const BS={tyrant:[.82,.8,1.08],raptor:[.6,.58,.85],sauro:[.85,.75,1.05],anky:[.98,.56,1.04],ptero:[.42,.4,.6],pachy:[.62,.6,.85],para:[.8,.7,1.0],spino:[.66,.62,.98],dilo:[.58,.56,.85]};
+  const BS={tyrant:[.82,.8,1.08],raptor:[.56,.56,.88],sauro:[.85,.75,1.05],anky:[.98,.56,1.04],ptero:[.42,.4,.6],pachy:[.6,.6,.85],para:[.8,.7,1.0],spino:[.64,.62,1.0],dilo:[.56,.55,.86]};
   const bs=BS[f]||[.78,.68,.92];
-  part(SG,mB,body,0,0,0,bs[0],bs[1],bs[2]);
-  part(SG,mL,body,0,-bs[1]*.3,bs[2]*.2,bs[0]*.8,bs[1]*.68,bs[2]*.74);
-  if(!hostile){for(const [x,y,z,s] of [[.35,.8,.1,.15],[-.4,.72,-.2,.13],[.12,.9,-.45,.12],[-.18,.85,.35,.1],[.5,.55,-.42,.11],[-.55,.5,.2,.1]]){const p=onEllipsoid(x,y,z,bs);part(SG,mA,body,p[0],p[1],p[2],s,s*.7,s);}}
-  else for(let k=0;k<4;k++){const z=.45-k*.3;const p=onEllipsoid(0,1,z,bs);part(SG,mA,body,0,p[1]-.04,p[2],bs[0]*.62,.09,.08);}
+  part(bodyGeo(f),mB,body,0,0,0,bs[0],bs[1],bs[2]);
+  // a ridge of scutes down the spine: soft bumps for babies, sharp spikes for wild ones
+  if(!['stego','anky','spino','ptero','frill'].includes(f))for(let k=0;k<5;k++){const z=.62-k*.3;const p=onBody(f,0,1,z,bs);const sz=1-k*.12;
+    if(hostile){const sp=part(CONE,mA,body,0,p[1]+.05*sz,p[2],.07*sz,.2*sz,.12*sz);sp.rotation.x=-.35;}
+    else part(SKG,mA,body,0,p[1]-.01,p[2],.08*sz,.07*sz,.11*sz);}
   // head (+ neck for long-necks)
   const head=new THREE.Group(); D.head=head; let hs;
   if(f==='sauro'){const neck=new THREE.Group();neck.position.set(0,.3,.62);neck.rotation.x=.6;body.add(neck);D.neck=neck;
-    part(TAPER,mB,neck,0,.62,0,.27,1.35,.27);part(TAPER,mL,neck,0,.6,.09,.22,1.28,.22);
+    part(TAPER,mF,neck,0,.62,0,.27,1.35,.27);part(TAPER,mL,neck,0,.6,.09,.22,1.28,.22);
+    for(let k=0;k<3;k++)part(SKG,mA,neck,0,.35+k*.36,-.2+k*.012,.06,.07,.08);
     head.position.set(0,1.28,0);head.rotation.x=-.6;neck.add(head);hs=hostile?.42:.52;}
   else{body.add(head);
-    const HP={tyrant:[.8,1.0,.82],raptor:[.62,.78,hostile?.5:.6],ptero:[.38,.5,.48],pachy:[.6,.75,.62],spino:[.55,.85,.55],dilo:[.62,.78,.56],para:[.62,.95,.6],anky:[.22,1.02,.55]}[f];
+    const HP={tyrant:[.8,1.0,.82],raptor:[.62,.8,hostile?.5:.6],ptero:[.38,.5,.48],pachy:[.6,.75,.62],spino:[.55,.88,.55],dilo:[.62,.8,.56],para:[.62,.95,.6],anky:[.22,1.02,.55]}[f];
     if(HP){head.position.set(0,HP[0],HP[1]);hs=HP[2];}
-    else{head.position.set(0,.45,.9);hs=hostile?.55:.64;}}
+    else{head.position.set(0,.45,.9);hs=hostile?.55:.64;}
+    // neck: fills the gap between shoulders and head
+    const hp=head.position;part(SKG,mT,body,0,hp.y*.55,hp.z*.72,hs*.56,hs*.66,hs*.74).rotation.x=-.5;}
   D.hs=hs;
-  part(SG,mB,head,0,0,0,hs,hs*.92,hs);
+  part(SKG,mT,head,0,0,0,hs,hs*.92,hs);
   const sl=(f==='tyrant'||(hostile&&f==='raptor'))?.8:f==='spino'?.95:f==='para'?.72:f==='ptero'?.4:.55;
-  part(SG,mL,head,0,-.14*hs,.72*hs,(f==='para'?.8:f==='spino'?.42:.6)*hs,(f==='para'?.3:.42)*hs,sl*hs);
-  for(const s of [-1,1])part(SG,EYE_K,head,s*.13*hs,.06*hs,(.72+sl*.9)*hs,.04*hs);
+  part(SKG,mT,head,0,-.12*hs,.7*hs,(f==='para'?.8:f==='spino'?.42:.62)*hs,(f==='para'?.32:.46)*hs,sl*hs);
+  for(const s of [-1,1])part(SG,EYE_K,head,s*.13*hs,.1*hs,(.72+sl*.9)*hs,.045*hs,.035*hs,.04*hs);
   part(SG,MOUTH,head,0,-.36*hs,(.72+sl*.25)*hs,.4*hs,.1*hs,sl*.7*hs);
   const jaw=new THREE.Group();jaw.position.set(0,-.32*hs,.3*hs);head.add(jaw);D.jaw=jaw;
   part(SG,mL,jaw,0,-.03*hs,(.38+sl*.42)*hs,.48*hs,.17*hs,sl*.82*hs);
@@ -521,10 +568,11 @@ function buildDino(spec,hostile){
       part(SG,EYE_K,eye,s*.04*hs,0,.18*hs,.15*hs);
       part(SG,HL,eye,s*.01*hs,.08*hs,.27*hs,.06*hs);part(SG,HL,eye,s*.08*hs,-.05*hs,.27*hs,.03*hs);
       part(SG,CHEEK,head,s*.6*hs,-.16*hs,.6*hs,.15*hs,.09*hs,.08*hs);
+      const bw=part(SKG,mT,head,s*.44*hs,.42*hs,.55*hs,.2*hs,.07*hs,.16*hs);bw.rotation.z=-s*.25;
     } else {
       part(SG,EYE_Y,eye,0,0,0,.21*hs);
       part(SG,EYE_R,eye,s*.03*hs,0,.17*hs,.04*hs,.15*hs,.06*hs);
-      const lid=part(SG,mB,eye,0,.09*hs,.02*hs,.25*hs,.15*hs,.24*hs);lid.rotation.z=s*.35;
+      const lid=part(SG,mT,eye,0,.09*hs,.02*hs,.25*hs,.15*hs,.24*hs);lid.rotation.z=s*.35;
       const br=part(BOX,mA,head,s*.42*hs,.44*hs,.66*hs,.38*hs,.08*hs,.14*hs);br.rotation.z=s*.45;
       for(let k=0;k<3;k++){const t=part(CONE,HORN,head,s*(.17+k*.11)*hs,-.4*hs,(.72+sl*(.8-k*.25))*hs,.05*hs,.16*hs,.05*hs);t.rotation.x=Math.PI;
         const b=part(CONE,HORN,jaw,s*(.15+k*.1)*hs,.1*hs,(.38+sl*(.95-k*.3))*hs,.045*hs,.12*hs,.045*hs);}
@@ -541,55 +589,66 @@ function buildDino(spec,hostile){
     if(hostile){fr.updateMatrix();const c0=new THREE.Vector3().setFromMatrixPosition(fr.matrix);
       for(let k=0;k<7;k++){const a=-1.5+k*.5;const p=new THREE.Vector3(Math.sin(a)*1.0,0,-Math.cos(a)*1.0).applyMatrix4(fr.matrix);const dir=p.clone().sub(c0).normalize();
         const sp=part(CONE,HORN,head,p.x,p.y,p.z,.08*hs,.34*hs,.08*hs);sp.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),dir);}}
-    const hm=hostile?HORN:HORN;
-    for(const s of [-1,1]){const h=part(CONE,hm,head,s*.32*hs,.62*hs,.35*hs,.1*hs,(hostile?.8:.38)*hs,.1*hs);h.rotation.x=.6;h.rotation.z=-s*.1;}
-    const nh=part(CONE,hm,head,0,.14*hs,1.02*hs,.09*hs,.28*hs,.09*hs);nh.rotation.x=.5; extraTop=.35*hs;
+    for(const s of [-1,1]){const h=part(CONE,HORN,head,s*.32*hs,.62*hs,.35*hs,.1*hs,(hostile?.8:.38)*hs,.1*hs);h.rotation.x=.6;h.rotation.z=-s*.1;}
+    const nh=part(CONE,HORN,head,0,.14*hs,1.02*hs,.09*hs,.28*hs,.09*hs);nh.rotation.x=.5; extraTop=.35*hs;
   }
-  if(f==='raptor'){for(let k=0;k<3;k++){const c=part(CONE,mA,head,0,(.86-k*.12)*hs,(.1-k*.32)*hs,.08*hs,.44*hs,.14*hs);c.rotation.x=-.9;}
-    for(const s of [-1,1]){const arm=part(SG,mB,body,s*.42,-.05,.58,.09,.09,.24);arm.rotation.x=.5;const ft=part(CONE,mA,body,s*.5,-.02,.45,.06,.3,.1);ft.rotation.x=-1.6;}}
-  if(f==='stego'){for(let k=0;k<6;k++){const z=.6-k*.27,s=.36-Math.abs(k-2)*.05,x=(k%2?1:-1)*.1;const p=onEllipsoid(x,1,z,bs);const pl=part(OCT,mA,body,p[0],p[1]+s*.55,p[2],.05,s,s*.7);pl.rotation.z=x*.8;}}
-  if(f==='tyrant'){for(const s of [-1,1]){const a=part(SG,mB,body,s*.52,-.05,.78,.13,.13,.28);a.rotation.x=.4;}}
-  if(f==='anky'){for(let zi=0;zi<5;zi++)for(const xi of [-.5,0,.5]){const p=onEllipsoid(xi,1,.62-zi*.3,bs);part(OCT,mA,body,p[0],p[1],p[2],.1,.08,.1);}
-    for(const s of [-1,1])for(const z of [.45,0,-.45]){const p=onEllipsoid(s,.15,z,bs);const sp=part(CONE,HORN,body,p[0],p[1],p[2],.07,.26,.07);sp.rotation.z=-s*Math.PI/2;}
+  if(f==='raptor'){for(let k=0;k<3;k++){const c=part(CONE,mA,head,0,(.86-k*.12)*hs,(.1-k*.32)*hs,.08*hs,.44*hs,.14*hs);c.rotation.x=-.9;}}
+  if(f==='stego'){for(let k=0;k<6;k++){const z=.6-k*.27,s=.36-Math.abs(k-2)*.05,x=(k%2?1:-1)*.1;const p=onBody(f,x,1,z,bs);const pl=part(OCT,mA,body,p[0],p[1]+s*.45,p[2],.05,s,s*.7);pl.rotation.z=x*.8;}}
+  if(f==='anky'){for(let zi=0;zi<5;zi++)for(const xi of [-.5,0,.5]){const p=onBody(f,xi,1,.62-zi*.3,bs);part(OCT,mA,body,p[0],p[1],p[2],.1,.08,.1);}
+    for(const s of [-1,1])for(const z of [.45,0,-.45]){const p=onBody(f,s,.15,z,bs);const sp=part(CONE,HORN,body,p[0],p[1],p[2],.07,.26,.07);sp.rotation.z=-s*Math.PI/2;}
     for(const s of [-1,1]){const h=part(CONE,HORN,head,s*.5*hs,.3*hs,-.35*hs,.09*hs,.3*hs,.09*hs);h.rotation.set(-.8,0,-s*.9);}}
   if(f==='pachy'){part(SG,mA,head,0,.42*hs,-.06*hs,.84*hs,.66*hs,.86*hs);for(let k=0;k<8;k++){const a=Math.PI+k/7*Math.PI;part(SG,HORN,head,Math.cos(a)*.8*hs,.22*hs,Math.sin(a)*.8*hs-.06*hs,.09*hs);}extraTop=.5*hs;}
   if(f==='para'){const c1=part(CYL,mA,head,0,.9*hs,-.3*hs,.16*hs,1.0*hs,.16*hs);c1.rotation.x=-.8;const c2=part(CYL,mA,head,0,1.32*hs,-1.0*hs,.14*hs,.75*hs,.14*hs);c2.rotation.x=-1.35;part(SG,mA,head,0,1.42*hs,-1.4*hs,.17*hs);part(SG,mA,head,0,1.25*hs,-.65*hs,.16*hs);extraTop=.6*hs;}
-  if(f==='spino'){const sail=part(ARC,mA,body,0,bs[1]*.55,-.05,1,.75,.75);sail.castShadow=true;for(let k=-2;k<=2;k++)part(CYL,mL,sail,0,.55,k*.36,.03,1.0-Math.abs(k)*.35,.03);}
+  if(f==='spino'){const sail=part(ARC,mA,body,0,bs[1]*.62,-.05,1,.75,.75);sail.castShadow=true;for(let k=-2;k<=2;k++)part(CYL,mL,sail,0,.55,k*.36,.03,1.0-Math.abs(k)*.35,.03);}
   if(f==='dilo'){for(const s of [-1,1]){const cr=part(ARC,mA,head,s*.16*hs,.55*hs,.1*hs,.6,.32*hs,.45*hs);cr.rotation.z=s*.2;}
     const fan=part(new THREE.CylinderGeometry(1,1,1,12),toon(spec.accent,{side:THREE.DoubleSide}),head,0,-.2*hs,-.3*hs,1.2*hs,.04,1.2*hs);fan.rotation.x=Math.PI/2-.2;D.fan=fan;D.fanBase=1.2*hs;}
   if(fly){D.wings=[];for(const s of [-1,1]){const wg=new THREE.Group();wg.position.set(s*bs[0]*.7,.12,.05);body.add(wg);part(WING,mA,wg,0,0,0,s*1.4,1,1.3);
-      const bone=part(CYL,mB,wg,s*1.0,0,.12,.05,2.0,.05);bone.rotation.z=Math.PI/2;D.wings.push(wg);}
+      const bone=part(CYL,mF,wg,s*1.0,0,.12,.05,2.0,.05);bone.rotation.z=Math.PI/2;
+      for(let k=0;k<3;k++){const c=part(CONE,claw,wg,s*(2.02),0,.12+(k-1)*.05,.02,.1,.02);c.rotation.x=Math.PI/2;}
+      D.wings.push(wg);}
     const bk=part(CONE,toon(0xffc94a),head,0,-.12*hs,1.05*hs,.2*hs,.9*hs,.14*hs);bk.rotation.x=Math.PI/2;
     const cr=part(CONE,mA,head,0,.35*hs,-.55*hs,.12*hs,.9*hs,.08*hs);cr.rotation.x=-1.9;
-    part(SG,mL,body,0,.08,.32,.3,.3,.3);for(const s of [-1,1])part(SG,mL,body,s*.15,-.4,-.1,.08);}
+    part(SKG,mL,body,0,.08,.32,.3,.3,.3);for(const s of [-1,1]){part(SKG,mT,body,s*.15,-.38,-.1,.07,.1,.07);for(const t of [-1,1])part(CONE,claw,body,s*.15+t*.03,-.48,-.06,.02,.06,.02);}}
+  // arms for two-legged dinos: upper arm, forearm and little claws
+  if(biped){const a={tyrant:.62,raptor:.95,dilo:.85,pachy:.8,spino:1.1}[f]||.8;
+    for(const s of [-1,1]){const p=onBody(f,s*.7,-.25,.62,bs);const sh=new THREE.Group();sh.position.set(p[0]*.9,p[1],p[2]*.95);sh.rotation.set(.35,0,s*.12);body.add(sh);
+      part(SKG,mT,sh,0,-.1*a,0,.1*a,.18*a,.11*a).rotation.x=-.3;
+      const fa=part(SKG,mT,sh,0,-.25*a,.1*a,.07*a,.07*a,.17*a);fa.rotation.x=-.4;
+      for(const t of [-1,0,1]){const c=part(CONE,claw,sh,t*.035*a,-.3*a,.25*a,.022*a,.1*a,.022*a);c.rotation.x=Math.PI/2+.7;}
+      if(f==='raptor'){const ft=part(CONE,mA,sh,s*.05*a,-.14*a,-.04*a,.05*a,.3*a,.1*a);ft.rotation.x=-2.2;}}}
   // legs
   const lw=f==='tyrant'?.3:(f==='sauro'||f==='anky')?.26:.2;
   if(fly){}
   else if(biped){
-    for(const [x,off] of [[-.36,0],[.36,Math.PI]]){
+    for(const [x,off] of [[-.36,0],[.36,Math.PI]]){const s=Math.sign(x);
       const L=by-.25;const pv=new THREE.Group();pv.position.set(x,L,-.05);rig.add(pv);
-      part(SG,mB,pv,0,-L*.22,.03,lw*1.45,L*.34,lw*1.65);
+      part(SKG,mT,pv,s*.03,-L*.2,.02,lw*1.6,L*.38,lw*1.9);
       const knee=new THREE.Group();knee.position.set(0,-L*.48,.02);pv.add(knee);
-      part(TAPER,mB,knee,0,-L*.24,0,lw*.75,L*.52,lw*.75);
-      part(SG,mL,knee,0,-L*.5+.06,.13,lw*1.2,.1,lw*1.8);
-      for(const t of [-1,0,1]){const c=part(hostile?CONE:SG,HORN,knee,t*lw*.55,-L*.5+.06,.13+lw*1.7,hostile?.045:.06,hostile?.14:.05,hostile?.045:.06);if(hostile)c.rotation.x=Math.PI/2;}
+      part(SHIN,mF,knee,0,-L*.23,-.03,lw*.82,L*.5,lw*.82);
+      part(SG,mB,knee,0,-L*.47,-.02,lw*.6);
+      part(SKG,mL,knee,0,-L*.5+.05,.1,lw*1.1,.09,lw*1.5);
+      for(const t of [-1,0,1]){const tz=.1+lw*(t?1.15:1.35);part(SKG,mL,knee,t*lw*.52,-L*.5+.05,tz,lw*.3,.075,lw*.5);
+        const c=part(CONE,claw,knee,t*lw*.52,-L*.5+.06,tz+lw*.5,.04,.13,.04);c.rotation.x=Math.PI/2;}
+      if(f==='raptor'){const c=part(CONE,claw,knee,-s*lw*.62,-L*.5+.16,.12,.035,.2,.05);c.rotation.x=.9;}
       D.legs.push({p:pv,off,knee});}
   } else {
     for(const [x,off,z] of [[-.45,0,.42],[.45,Math.PI,.42],[-.45,Math.PI,-.42],[.45,0,-.42]]){
-      const L=.62;const pv=new THREE.Group();pv.position.set(x,L,z);rig.add(pv);
-      part(TAPER,mB,pv,0,-L/2,0,lw,L,lw);
-      part(SG,mB,pv,0,-L+.07,.05,lw*1.2,.1,lw*1.35);
-      for(const t of [-1,0,1])part(SG,HORN,pv,t*lw*.55,-L+.06,.05+lw*1.2,.055,.045,.055);
+      const L=.62,back=z<0;const pv=new THREE.Group();pv.position.set(x,L,z);rig.add(pv);
+      part(SKG,mT,pv,Math.sign(x)*.02,-.08,0,lw*(back?1.55:1.35),back?.36:.3,lw*(back?1.75:1.5));
+      part(f==='sauro'||f==='anky'?TAPER:CYL,mF,pv,0,-L*.55,0,lw*.86,L*.8,lw*.86);
+      part(SKG,mL,pv,0,-L+.07,.04,lw*1.18,.1,lw*1.32);
+      for(const t of [-1,0,1])part(SG,claw,pv,t*lw*.55,-L+.06,.04+lw*1.15,.06,.05,.07);
       D.legs.push({p:pv,off});}
   }
   // tail: nested segments so it swishes like a whip
-  let parent=body,r=bs[0]*.58,prev=0;const segs=fly?2:(f==='sauro'||f==='spino')?5:4;
-  for(let k=0;k<segs;k++){const g=new THREE.Group();g.position.set(0,k===0?(biped?.06:.02):-.03,k===0?-bs[2]*.72:-prev);parent.add(g);
-    const len=r*1.3;part(SG,mB,g,0,0,-len*.5,r,r*.86,len*.72);
-    if(!hostile&&k<segs-1&&k%2===0)part(SG,mA,g,0,r*.75,-len*.5,r*.3,r*.2,r*.35);
-    D.tail.push(g);parent=g;prev=len;r*=.72;}
-  if(f==='stego')for(const s of [-1,1])for(const z of [0,-.12]){const sp=part(CONE,HORN,parent,s*.08,.05,z-.05,.05,.32,.05);sp.rotation.z=-s*1.0;}
-  if(f==='raptor'){const ft=part(CONE,mA,parent,0,0,-.15,.08,.35,.12);ft.rotation.x=-Math.PI/2;}
+  let parent=body,r=bs[0]*.6,prev=0;const segs=fly?2:(f==='sauro'||f==='spino')?6:5;D.tailK=4/segs;
+  for(let k=0;k<segs;k++){const g=new THREE.Group();g.position.set(0,k===0?(biped?.06:.02):-.02,k===0?-bs[2]*.7:-prev);parent.add(g);
+    const len=r*1.35;part(SKG,mT,g,0,0,0,r,r*.9,r);part(TAILG,mC,g,0,0,0,r,r*.9,len);
+    if(k<segs-1&&k%2===0&&!['stego','anky','ptero'].includes(f)){if(hostile){const sp=part(CONE,mA,g,0,r*.85,-len*.45,r*.18,r*.4,r*.28);sp.rotation.x=-.4;}else part(SKG,mA,g,0,r*.8,-len*.5,r*.26,r*.2,r*.34);}
+    D.tail.push(g);parent=g;prev=len;r*=.82;}
+  if(!fly&&f!=='anky'){const tip=part(CONE,mT,parent,0,0,-prev-r*.9,r*1.0,r*1.8,r*.9);tip.rotation.x=-Math.PI/2;}
+  if(f==='stego')for(const s of [-1,1])for(const z of [0,-.14]){const sp=part(CONE,HORN,parent,s*.08,.05,z-.05,.05,.34,.05);sp.rotation.z=-s*1.0;}
+  if(f==='raptor'){const ft=part(CONE,mA,parent,0,0,-.3,.08,.35,.12);ft.rotation.x=-Math.PI/2;}
   if(f==='anky'){part(SG,mA,parent,0,0,-.25,.3,.22,.34);for(const s of [-1,1])part(SG,HORN,parent,s*.26,0,-.25,.08);}
   D.top=by+(f==='sauro'?1.5:head.position.y)+hs+extraTop+(fly?1.5:0);
   return D;
@@ -600,7 +659,7 @@ function animDino(D,dt,spd,maxSpd){
   for(const l of D.legs){l.p.rotation.x=Math.sin(D.phase+l.off)*.75*k;if(l.knee)l.knee.rotation.x=Math.max(0,Math.sin(D.phase+l.off+1.3))*1.0*k;}
   D.body.position.y=D.by+Math.abs(Math.cos(D.phase))*.07*k;
   D.body.rotation.z=Math.sin(D.phase)*.04*k;
-  D.tail.forEach((g,i)=>{g.rotation.y=Math.sin(time*(2.6+k*4)+D.seed-i*.8)*(.12+.1*k+i*.03);g.rotation.x=i?.06:0;});
+  D.tail.forEach((g,i)=>{g.rotation.y=Math.sin(time*(2.6+k*4)+D.seed-i*.8)*(.12+.1*k+i*.03)*(D.tailK||1);g.rotation.x=i?.06:0;});
   D.head.rotation.x=(D.neck?-.6:0)+Math.sin(time*2.2+D.seed)*.06;
   if(D.neck)D.neck.rotation.x=.6+Math.sin(time*1.5+D.seed)*.06;
   D.jaw.rotation.x=lerp(D.jaw.rotation.x,D.mouth*.55,Math.min(1,dt*14));D.mouth=Math.max(0,D.mouth-dt*2.5);
