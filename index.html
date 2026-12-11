@@ -63,6 +63,7 @@ button:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
 .tcont h1{font-size:54px;color:var(--gold);text-shadow:0 3px 0 #5a1f1a,0 8px 30px #000}
 .tcont .sub{color:#f1e6d2;margin:-4px 0 8px;font-size:17px;text-shadow:0 1px 4px #000}
 .intro{display:flex;gap:12px;align-items:center}.intro img{width:84px;height:84px;flex:none;border-radius:14px;background:radial-gradient(#3a2a2a,#1a1416);border:1px solid #5a3a32}.intro p{margin:0;font-size:15px}
+.relic{display:flex;align-items:center;gap:10px;text-align:left;padding:6px 0}.relic i{font-style:normal;font-size:30px;flex:none;width:40px;text-align:center}.relic>span{display:flex;flex-direction:column;gap:2px}.relic b{color:var(--gold);font-family:Cinzel,Georgia,serif}.relic>span>span{font-weight:400;font-size:14px;color:#d8d2c6}
 .tops{display:flex;flex-direction:column;gap:4px}.tops div{display:flex;align-items:center;gap:8px;font-size:15px}.tops img{width:34px;height:34px;border-radius:8px;background:rgba(0,0,0,.25)}.tops span{flex:1}.tops b{color:var(--gold)}
 .lst{display:flex;flex-direction:column;gap:6px;margin-top:8px}
 .lst div{display:flex;justify-content:space-between;gap:8px;font-size:15px}
@@ -340,6 +341,17 @@ const BLESS=[
 {id:'chest',n:'War Chest',d:'Gain 12 gold right now.',once:1},
 {id:'veteran',n:'Veteran Training',d:'Your best single-star soldier becomes ★★.',once:1}
 ];
+const RELICS=[
+{id:'heart',i:'❤️‍🔥',n:'Dragonheart Amulet',d:'The first of your troops to fall in each battle rises again at half health.'},
+{id:'valor',i:'🚩',n:'Banner of Valor',d:'Your troops deal +25% damage for the first 8 seconds of every battle.'},
+{id:'whet',i:'🗡️',n:'Runed Whetstone',d:'Every attack has a 15% chance to strike for double damage.'},
+{id:'totem',i:'🌿',n:'Totem of Renewal',d:'Your troops regenerate 1.5% of their health every second.'},
+{id:'drum',i:'🥁',n:'Thunder Drum',d:'Your troops start every battle with their ability 40% charged.'},
+{id:'ledger',i:'📜',n:'Merchant\'s Ledger',d:'Your first reroll each round is free.'},
+{id:'coffers',i:'💰',n:'Gilded Coffers',d:'Interest on saved gold can reach 6 per round instead of 3.'},
+{id:'crownr',i:'👑',n:'Crown of Command',d:'Field one more troop at once. (If your army is already full size, gain 12 gold.)'}
+];
+const rl=k=>!!(G&&G.relics&&G.relics[k]);
 const COST={1:2,2:3,3:4,4:5};
 const FINAL=33;
 const regOf=r=>r>FINAL?(r-1)%4:Math.min(3,Math.floor((r-1)/8));
@@ -374,7 +386,7 @@ else if(o.round>FINAL){const m=1+.12*(o.round-FINAL);hp*=m;atk*=m}
 if(side==='e'){const wk=1-weak();hp*=wk;atk*=wk}
 const size=(D.size||1)*(o.elite?1.12:1);
 return{id:uidc++,side,key,D,L:D.L,star,elite:o.elite,boss:D.boss,x,y,hp,mhp:hp,atk,as,arm,rng:D.rng,spd:D.spd,mm,mana:0,cd:rnd(.1,.6),tgt:null,rt:0,face:side==='p'?1:-1,walk:0,moving:false,atk_:-1,stun:0,slow:0,shield:0,haste:0,dead:false,dtime:0,flash:0,seed:Math.random()*9,size,summons:0,regen:D.regen||0}}
-function startBattle(){const us=[];G.board.forEach(b=>us.push(mkUnit('p',b.t,b.star,b.c+.5,b.r+.5)));G.enemy.forEach(e=>us.push(mkUnit('e',e.k,1,e.c+.5,e.r+.5,{elite:e.elite,round:G.round})));BT={units:us,proj:[],parts:[],timers:[],time:0,over:null,shake:0,endT:0}}
+function startBattle(){const us=[];G.board.forEach(b=>{const u=mkUnit('p',b.t,b.star,b.c+.5,b.r+.5);if(rl('drum'))u.mana=u.mm*.4;if(rl('totem'))u.regen+=.015;us.push(u)});G.enemy.forEach(e=>us.push(mkUnit('e',e.k,1,e.c+.5,e.r+.5,{elite:e.elite,round:G.round})));BT={units:us,proj:[],parts:[],timers:[],time:0,over:null,shake:0,endT:0}}
 const aliveS=side=>BT.units.filter(u=>!u.dead&&u.side===side);
 const dist=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
 const reachOf=u=>u.rng<=1.5?.85+u.rng*.2+(u.size-1)*.25:u.rng;
@@ -384,8 +396,9 @@ function healAmt(u,base){return base*(u.side==='p'?Math.pow(1.8,u.star-1)*(1+.5*
 function num(x,y,s,col,big){BT.parts.push({k:'txt',x,y:y-.5,vy:-1.1,life:.9,max:.9,s,col,big})}
 function burst(x,y,col,n,spd=2.5,k='spark'){for(let i=0;i<n;i++){const a=Math.random()*Math.PI*2,v=rnd(.3,1)*spd;BT.parts.push({k,x,y,vx:Math.cos(a)*v,vy:Math.sin(a)*v-.5,life:rnd(.25,.6),max:.6,col,sz:rnd(.04,.09)})}}
 function ring(x,y,col,r=1.3){BT.parts.push({k:'ring',x,y,life:.5,max:.5,col,r})}
-function damage(src,dst,amt,o={}){if(!dst||dst.dead)return 0;let a=amt*(src?auraMul(src):1);if(src&&src.D.antiBig&&src.side==='p'&&/large|beast|cav/.test(dst.D.tags||''))a*=1.5;const arm=(o.magic||(src&&src.D.magic))?dst.arm*.5:dst.arm;let d=a*100/(100+Math.max(0,arm));if(dst.shield>0)d*=.5;dst.hp-=d;dst.flash=.14;if(src&&src.side==='p'){src.dealt=(src.dealt||0)+d;if(G.fac==='night'&&!src.dead)src.hp=Math.min(src.mhp,src.hp+d*.12)}sfx(o.big?'heavy':'hit');dst.mana=Math.min(dst.mm,dst.mana+4);
+function damage(src,dst,amt,o={}){if(!dst||dst.dead)return 0;let a=amt*(src?auraMul(src):1);if(src&&src.side==='p'){if(rl('valor')&&BT.time<8)a*=1.25;if(rl('whet')&&Math.random()<.15){a*=2;o={...o,big:1}}}if(src&&src.D.antiBig&&src.side==='p'&&/large|beast|cav/.test(dst.D.tags||''))a*=1.5;const arm=(o.magic||(src&&src.D.magic))?dst.arm*.5:dst.arm;let d=a*100/(100+Math.max(0,arm));if(dst.shield>0)d*=.5;dst.hp-=d;dst.flash=.14;if(src&&src.side==='p'){src.dealt=(src.dealt||0)+d;if(G.fac==='night'&&!src.dead)src.hp=Math.min(src.mhp,src.hp+d*.12)}sfx(o.big?'heavy':'hit');dst.mana=Math.min(dst.mm,dst.mana+4);
 num(dst.x+rnd(-.15,.15),dst.y-dst.size*.55,Math.round(d),dst.side==='p'?'#ff7a6a':(o.big?'#ffd36b':'#ffffff'),o.big);if(!o.noSpark)burst(dst.x,dst.y-.35*dst.size,o.col||'#fff2c0',4,2);
+if(dst.hp<=0&&dst.side==='p'&&rl('heart')&&!BT.revived){BT.revived=1;dst.hp=dst.mhp*.5;num(dst.x,dst.y-dst.size*1.25,'Rises again!','#ff9a5a',1);ring(dst.x,dst.y-.3,'#ff9a5a',1.2);burst(dst.x,dst.y-.4,'#ff8a2a',16,2,'fire');sfx('heal')}
 if(dst.hp<=0){dst.hp=0;dst.dead=true;dst.dtime=0;sfx('die');burst(dst.x,dst.y-.3,'#cfc6b8',10,1.6,'dust');if(dst.boss)BT.shake=.6}return d}
 function heal(src,dst,amt){if(!dst||dst.dead)return;const h=Math.min(amt,dst.mhp-dst.hp);dst.hp+=h;if(h>0)sfx('heal');if(h>0)num(dst.x,dst.y-dst.size*.55,'+'+Math.round(h),'#7dffa0');for(let i=0;i<6;i++)BT.parts.push({k:'heal',x:dst.x+rnd(-.3,.3),y:dst.y-rnd(0,.6),vx:0,vy:-rnd(.6,1.2),life:rnd(.5,.9),max:.9,col:'#9dffb5',sz:rnd(.05,.09)})}
 function shoot(src,dst,kind,fn,o={}){const d=dist(src,dst);sfx(kind==='arrow'||kind==='bolt'?'arrow':kind==='shot'||kind==='ball'?'shot':'zap');BT.proj.push({x:src.x+src.face*.2,y:src.y-.45*src.size,sx:src.x+src.face*.2,sy:src.y-.45*src.size,tgt:dst,tx:dst.x,ty:dst.y-.4*dst.size,t:0,dur:Math.max(.12,d/(kind==='shot'?16:kind==='arrow'||kind==='bolt'?10:kind==='ball'?9:7)),kind,fn,arc:kind==='arrow'?Math.min(1,d*.18):kind==='ball'?Math.min(1.2,d*.22):0,big:o.big,aoe:o.aoe})}
@@ -512,7 +525,7 @@ let info;if(shopInfo&&!sel&&!selE){const D=UNITS[shopInfo];info=`<img src="${por
 else if(selE){const e=selE,D=FOES[e.k];info=`<img src="${portrait(e.k,'e')}" alt=""><div class="t"><b>${esc(D.n)}${e.elite?' (Elite)':''}</b><div>${D.boss?'Boss. ':''}${D.ab?esc(D.abn)+'. ':''}${D.rng>=2?'Attacks from range.':'Melee fighter.'}${D.regen?' Regenerates.':''}${/beast|cav|large/.test(D.tags||'')?' Weak to spears.':''}</div></div>`}
 else info=`<div class="t"><b>Army ${G.board.length}/${G.cmd}</b><div>Tap a card to buy, or hold it to read about the troop. Three of a kind merge into ★★.</div></div><button data-a="auto">Auto-arrange</button>`;
 p.innerHTML=`<div class="info">${info}</div><div class="shop">${G.shop.map((k,i)=>{if(!k)return `<div class="card sold"></div>`;const D=UNITS[k];return `<button class="card t${D.tier} ${ownCount(k)?'own':''}" data-a="buy" data-v="${i}" ${G.gold<COST[D.tier]?'aria-disabled="true"':''} aria-label="Buy ${D.n} for ${COST[D.tier]} gold"><span class="c">${COST[D.tier]}</span><img src="${portrait(k)}" alt=""><span class="n">${D.n}</span></button>`}).join('')}</div>
-<div class="acts"><button data-a="lock" class="lk ${G.lock?'on':''}" aria-label="${G.lock?'Unlock shop':'Lock shop for next round'}" aria-pressed="${!!G.lock}">${G.lock?'🔒':'🔓'}</button><button data-a="reroll" ${G.gold<1?'disabled':''}>Reroll · 1</button><button data-a="cmd" ${G.cmd>=MAXCMD||G.gold<cmdCost()?'disabled':''}>${G.cmd>=MAXCMD?'Army max':`+Army · ${cmdCost()}`}</button><button class="pri big" data-a="fight" ${G.board.length?'':'disabled'}>Fight!</button></div>`}
+<div class="acts"><button data-a="lock" class="lk ${G.lock?'on':''}" aria-label="${G.lock?'Unlock shop':'Lock shop for next round'}" aria-pressed="${!!G.lock}">${G.lock?'🔒':'🔓'}</button>${rl('ledger')&&!G.freeUsed?'<button data-a="reroll">Reroll · Free</button>':`<button data-a="reroll" ${G.gold<1?'disabled':''}>Reroll · 1</button>`}<button data-a="cmd" ${G.cmd>=MAXCMD||G.gold<cmdCost()?'disabled':''}>${G.cmd>=MAXCMD?'Army max':`+Army · ${cmdCost()}`}</button><button class="pri big" data-a="fight" ${G.board.length?'':'disabled'}>Fight!</button></div>`}
 
 /* placement input */
 function cellAt(px,py){if(py<TS*ROWS)return{loc:'b',c:clamp(Math.floor(px/TS),0,COLS-1),r:clamp(Math.floor(py/TS),0,ROWS-1)};return{loc:'s',i:clamp(Math.floor(px/(W/BENCH)),0,BENCH-1)}}
@@ -548,15 +561,16 @@ function merge(){let last=null;for(let pass=0;pass<3;pass++)for(const k of Objec
 /* ================= flow ================= */
 function fight(){if(!G.board.length)return;sel=null;selE=null;drag=null;phase='battle';startBattle();acc=0;renderPanel();sfx('horn')}
 function resolveInstant(){if(!BT)return;quiet=true;let n=0;try{while(!BT.over&&n<60*80){step(1/60);n++}}finally{quiet=false}BT.endT=99}
-function income(win){const base=5+(win?2:1)+Math.floor(G.round/6)+2*bl('pockets'),interest=Math.min(3,Math.floor(G.gold/10));return{base,interest,total:base+interest}}
+function income(win){const base=5+(win?2:1)+Math.floor(G.round/6)+2*bl('pockets'),interest=Math.min(rl('coffers')?6:3,Math.floor(G.gold/10));return{base,interest,total:base+interest}}
 function endBattle(win){const r=G.round;sfx(win?'win':'lose');const top=BT?BT.units.filter(u=>u.side==='p'&&u.dealt>0).sort((a,b)=>b.dealt-a.dealt).slice(0,3):[];const topH=top.length?`<p class="sm" style="margin:10px 0 4px">Top fighters</p><div class="tops">${top.map((u,i)=>`<div><img src="${portrait(u.key)}" alt=""><span>${i===0?'👑 ':''}${esc(u.D.n)} ${'★'.repeat(u.star)}</span><b>${Math.round(u.dealt).toLocaleString()}</b></div>`).join('')}</div>`:'';const inc=income(win);G.gold+=inc.total;let html='';const coins=topH+`<div class="lst"><div><span>Round income</span><b class="coin"><i></i>+${inc.base}</b></div>${inc.interest?`<div><span>Interest on savings</span><b class="coin"><i></i>+${inc.interest}</b></div>`:''}</div>`;
 if(win){G.wins++;G.round++;G.retry=0;try{const bst=JSON.parse(localStorage.getItem('warbanner-best')||'null');if(!bst||r>bst.r)localStorage.setItem('warbanner-best',JSON.stringify({r,f:G.fac||'crown'}))}catch(e){}if(r===FINAL)G.done=1;html=`<p class="bigt" style="color:var(--gold)">Victory</p><p>${isBoss(r)?`${esc(FOES[bossOf(r)].n)} is defeated! `:''}The field is yours.</p>${coins}`}
 else{G.losses++;G.retry=(G.retry||0)+1;html=`<p class="bigt" style="color:#ff8a80">Pushed back</p><p>Your army regroups. Nothing is lost: try round ${r} again. Your scouts harried the enemy, so it is now <b>${Math.round(weak()*100)}% weaker</b>.</p>${coins}`}
-phase='prep';BT=null;if(G.lock){G.lock=false;if(!G.shop.some(Boolean))rollShop()}else rollShop();if(win)genEnemies();save();renderGame();
-const intro=()=>{if(win&&G.round<=FINAL&&(G.round-1)%8===0)regionIntro()};const after=()=>{if(win&&r%4===0)blessing(()=>{if(r===FINAL)ending();else intro()});else if(win&&r===FINAL)ending();else intro()};
+phase='prep';BT=null;G.freeUsed=0;if(G.lock){G.lock=false;if(!G.shop.some(Boolean))rollShop()}else rollShop();if(win)genEnemies();save();renderGame();
+const intro=()=>{if(win&&G.round<=FINAL&&(G.round-1)%8===0)regionIntro()};const last=()=>{if(win&&r===FINAL)ending();else intro()};const bless=()=>{if(win&&r%4===0)blessing(last);else last()};const after=()=>{if(win&&isBoss(r)&&r<FINAL)relicPick(bless);else bless()};
 modal(html,[{t:win?`On to round ${G.round}`:'Regroup',c:'gld',f:()=>{after();if(isBoss(G.round))toast(`Boss ahead: ${FOES[bossOf(G.round)].n}! Tap it to study.`);else if(G.rival)toast(`A rival army approaches: ${FACS.find(f=>f.id===G.rival).n}`)}}])}
 const hasOneStar=()=>[...G.board,...G.bench].some(b=>b&&b.star===1);
 function blessing(done){const opts=BLESS.filter(b=>b.id!=='veteran'||hasOneStar()).sort(()=>Math.random()-.5).slice(0,3);modal(`<h2>Choose a blessing</h2><p class="sm">The realm rewards your victories. Blessings last for the whole campaign.</p>`,opts.map(b=>({t:`<span class="bless"><b>${b.n}${G.bless[b.id]&&!b.once?` (×${G.bless[b.id]+1})`:''}</b><span>${b.d}</span></span>`,f:()=>{applyBless(b);save();renderGame();done&&done()}})))}
+function relicPick(done){G.relics=G.relics||{};const opts=RELICS.filter(x=>!G.relics[x.id]).sort(()=>Math.random()-.5).slice(0,3);if(!opts.length){done&&done();return}sfx('merge');modal(`<p class="sm" style="margin:0;letter-spacing:.12em;text-transform:uppercase">Spoils of victory</p><h2 style="margin:2px 0 6px">Choose a relic</h2><p class="sm">The boss's hoard holds three treasures. Take one; it lasts the whole campaign.</p>`,opts.map(x=>({t:`<span class="relic"><i>${x.i}</i><span><b>${x.n}</b><span>${x.d}</span></span></span>`,f:()=>{G.relics[x.id]=1;if(x.id==='crownr'){if(G.cmd<MAXCMD)G.cmd++;else G.gold+=12}save();renderGame();toast(`${x.n} is yours`);done&&done()}})))}
 function applyBless(b){if(b.id==='chest'){G.gold+=12;return}if(b.id==='veteran'){const c=[...G.board,...G.bench].filter(x=>x&&x.star===1).sort((p,q)=>UNITS[q.t].tier-UNITS[p.t].tier)[0];if(c){c.star=2;const m=merge();mergeFx(m||c)}return}G.bless[b.id]=(G.bless[b.id]||0)+1}
 function ending(){modal(`<p class="bigt" style="color:var(--gold)">The realm is free</p><p>The Ashen Wyrm falls and its ash drifts over four liberated lands. Your banner flies over every keep from Greenvale to the Dread Citadel.</p><p class="sm">The war goes on in Endless mode, and each round grows harder. How far can your army march?</p>`,[{t:'Onward',c:'gld'}])}
 function regionIntro(done){const r=G.round,fin=r===FINAL,ri=regOf(r),bk=fin?'wyrm':REG[ri].boss;sfx('horn');modal(`<p class="sm" style="margin:0;letter-spacing:.12em;text-transform:uppercase">${fin?'The final battle':`Land ${ri+1} of 4`}</p><h2 style="margin:2px 0 8px">${fin?'The Ashen Wyrm':REG[ri].n}</h2><div class="intro"><img src="${portrait(bk,'e')}" alt=""><p>${fin?'The ground splits and the Ashen Wyrm rises from the citadel\'s depths, the last and greatest foe. Bring everything you have.':STORY[ri]}</p></div><p class="sm">${fin?'Defeat it to free the realm.':`Boss on round ${r+7}: <b>${esc(FOES[bk].n)}</b>.`}</p>`,[{t:'March on',c:'gld',f:done}])}
@@ -564,13 +578,14 @@ function showHelp(cb){modal(`<h2>How to play</h2>
 <p><b>Buy.</b> Each round, spend gold in the shop. New troops wait on your bench, the wooden rack under the field.</p>
 <p><b>Place.</b> Drag troops onto your half of the field, or tap a soldier and then tap a square. Buy <b>+Army</b> to field more troops at once.</p>
 <p><b>Inspect.</b> Hold a shop card to read about that troop before you buy it.</p>
+<p><b>Relics.</b> Beat a boss to choose a powerful relic from its hoard.</p>
 <p><b>Lock.</b> Tap the padlock to keep this shop for next round, while you save up gold.</p>
 <p><b>Merge.</b> Three of the same soldier merge into a stronger ★★. Three ★★ become ★★★. A gold dot in the shop means you already own one.</p>
 <p><b>Fight.</b> Tap Fight and watch. Abilities fire when the blue bar fills.</p>
 <p><b>Plan.</b> You see the enemy before every fight; tap them to study. <b>Auto-arrange</b> puts your best troops on the field for you. Put tough troops in front and archers, mages and clerics behind.</p>
 <p><b>Forgiving.</b> Lose a round and you still earn gold and simply try again. Saved gold earns interest. Progress saves automatically.</p>`,[{t:'To war',c:'gld',f:cb}],{dismiss:!cb})}
 function chooseFac(){modal(`<h2>Choose your army</h2><p class="sm">Each army has its own 11 troop types to buy and merge.</p>`,FACS.map(f=>({t:`<span class="facb"><span class="fp">${f.show.map(k=>`<img src="${portrait(k)}" alt="">`).join('')}</span><span class="fd"><b style="color:${f.tc}">${f.n}</b><span>${f.d}</span><span><i style="color:${f.tc}">${f.tn}:</i> ${f.td}</span></span></span>`,f:()=>{newGame(f.id);phase='prep';sel=null;selE=null;renderGame();showHelp(()=>regionIntro())}})).concat([{t:'Cancel'}]),{dismiss:true})}
-function menu(){const bs=Object.entries(G.bless);modal(`<h2>${facOf().n}</h2><p class="sm"><b>${facOf().tn}:</b> ${facOf().td}</p><p class="sm">Round ${G.round} · ${G.wins} victories · Progress is saved on this device.</p>${bs.length?`<div class="lst">${bs.map(([k,v])=>`<div><span>${BLESS.find(b=>b.id===k).n}</span><b>×${v}</b></div>`).join('')}</div>`:''}`,[{t:'Resume',c:'gld'},{t:muted?'Sound: Off':'Sound: On',f:()=>{muted=!muted;localStorage.setItem('warbanner-mute',muted?'1':'0');if(!muted){unlockAudio();sfx('coin')}menu()}},{t:'How to play',f:showHelp},{t:'New campaign',f:()=>modal('<h2>Start over?</h2><p>Your current campaign will be erased.</p>',[{t:'Choose army',c:'pri',f:chooseFac},{t:'Cancel'}])}],{dismiss:true})}
+function menu(){const bs=Object.entries(G.bless);modal(`<h2>${facOf().n}</h2><p class="sm"><b>${facOf().tn}:</b> ${facOf().td}</p><p class="sm">Round ${G.round} · ${G.wins} victories · Progress is saved on this device.</p>${G.relics&&Object.keys(G.relics).length?`<p class="sm" style="margin:8px 0 2px">Relics</p><div class="lst">${RELICS.filter(x=>G.relics[x.id]).map(x=>`<div><span>${x.i} ${x.n}</span></div>`).join('')}</div>`:''}${bs.length?`<p class="sm" style="margin:8px 0 2px">Blessings</p><div class="lst">${bs.map(([k,v])=>`<div><span>${BLESS.find(b=>b.id===k).n}</span><b>×${v}</b></div>`).join('')}</div>`:''}`,[{t:'Resume',c:'gld'},{t:muted?'Sound: Off':'Sound: On',f:()=>{muted=!muted;localStorage.setItem('warbanner-mute',muted?'1':'0');if(!muted){unlockAudio();sfx('coin')}menu()}},{t:'How to play',f:showHelp},{t:'New campaign',f:()=>modal('<h2>Start over?</h2><p>Your current campaign will be erased.</p>',[{t:'Choose army',c:'pri',f:chooseFac},{t:'Cancel'}])}],{dismiss:true})}
 
 /* title */
 function renderTitle(){const has=loadSave();app.innerHTML=`<div class="title"><canvas id="tc"></canvas><div class="tcont"><h1>Warbanner</h1><p class="sub">Choose an army. Free four lands. Slay the Ashen Wyrm.</p>${has?`<button class="gld" data-a="cont">Continue · ${esc((FACS.find(f=>f.id===(has.fac||'crown'))||FACS[0]).n)}, round ${has.round}</button>`:''}<button class="${has?'':'gld'}" data-a="new">New campaign</button>${(()=>{try{const b=JSON.parse(localStorage.getItem('warbanner-best')||'null');return b?`<p class="sm" style="text-align:center;margin:2px 0 0;color:#cfc3a8">Best: cleared round ${b.r}${b.r>=FINAL?' 👑':''} with ${esc((FACS.find(f=>f.id===b.f)||FACS[0]).n)}</p>`:''}catch(e){return ''}})()}</div></div>`;const tc=$('#tc');const go=now=>{if(!$('#tc'))return;drawTitle(tc,now/1000);requestAnimationFrame(go)};requestAnimationFrame(go)}
@@ -586,7 +601,7 @@ const ACT={new:()=>{const go=chooseFac;if(loadSave())modal('<h2>Start over?</h2>
 cont:()=>{G=loadSave();if(!G||!G.enemy)newGame();phase='prep';renderGame()},
 buy:v=>{const k=G.shop[+v];if(k&&G.gold<COST[UNITS[k].tier]){shopInfo=k;renderPanel();toast(`Need ${COST[UNITS[k].tier]} gold`);return}shopInfo=null;buy(+v)},auto:()=>autoArrange(),
 lock:()=>{G.lock=!G.lock;save();sfx('tap');renderPanel();toast(G.lock?'Shop locked: it stays for next round':'Shop unlocked')},
-reroll:()=>{if(G.gold<1)return;G.gold--;G.lock=false;rollShop();sfx('coin');save();renderPanel()},
+reroll:()=>{const free=rl('ledger')&&!G.freeUsed;if(!free&&G.gold<1)return;if(free)G.freeUsed=1;else G.gold--;G.lock=false;rollShop();sfx('coin');save();renderPanel()},
 cmd:()=>{const c=cmdCost();if(G.cmd>=MAXCMD||G.gold<c)return;G.gold-=c;G.cmd++;save();renderPanel();toast(`Army size is now ${G.cmd}`)},
 sell:()=>{if(!sel)return;const b=sel.u;G.gold+=sellVal(b);if(sel.loc==='b')G.board=G.board.filter(x=>x!==b);else G.bench[sel.i]=null;sel=null;save();renderPanel()},
 fight:()=>fight(),speed:v=>{G.speed=+v;save();renderPanel()},skip:()=>resolveInstant(),menu:()=>menu()};
@@ -596,7 +611,7 @@ app.addEventListener('contextmenu',e=>{if(e.target.closest('.card'))e.preventDef
 app.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b||b.disabled)return;if(b.dataset.a==='buy'&&lpFired){lpFired=false;return}if(b.dataset.a!=='buy')shopInfo=null;const f=ACT[b.dataset.a];if(f)f(b.dataset.v)});
 addEventListener('resize',()=>{if(cv&&$('#cv'))layout()});
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&G&&phase==='prep')save()});
-window.WB={FACS,rollShop,regen:genEnemies,get G(){return G},get BT(){return BT},get phase(){return phase},fight,resolveInstant,buy,merge,newGame,renderGame,step,endBattle,applyBless,BLESS,UNITS,COST};
+window.WB={FACS,RELICS,relicPick,rollShop,regen:genEnemies,get G(){return G},get BT(){return BT},get phase(){return phase},fight,resolveInstant,buy,merge,newGame,renderGame,step,endBattle,applyBless,BLESS,UNITS,COST};
 renderTitle();
 try{if('serviceWorker'in navigator&&(location.protocol==='https:'||location.hostname==='localhost'))navigator.serviceWorker.register('sw.js').catch(()=>{})}catch(e){}
 }
