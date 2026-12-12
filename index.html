@@ -88,8 +88,8 @@ button:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
 .mapi{position:absolute;left:0;top:0;box-shadow:0 6px 24px rgba(0,0,0,.7);will-change:transform}
 .mz{position:absolute;right:8px;top:8px;z-index:3;min-height:34px;font-size:13px;padding:0 10px;background:rgba(40,26,14,.82);border-color:#7a5a36;color:#f3e4c0;border-radius:17px}
 .phint{position:absolute;left:50%;bottom:12px;transform:translateX(-50%);z-index:3;background:rgba(40,26,14,.85);color:#f3e4c0;font:italic 700 14px Georgia,serif;padding:6px 14px;border-radius:14px;pointer-events:none}
-.mapi.far .tn{transform:translate(-50%,-30%) scale(.68)}
-.mapi.far .tn .tl{font-size:12px}
+.mapi.far .tn{transform:translate(-50%,-30%) scale(.46)}
+.mapi.far .tn .tl{display:none}
 .mapi canvas{position:absolute;inset:0;width:100%;height:100%}
 .tn{all:unset;position:absolute;transform:translate(-50%,-30%);display:flex;flex-direction:column;align-items:center;cursor:pointer;-webkit-tap-highlight-color:transparent;z-index:1}
 .tn .tc{width:38px;height:38px;border-radius:50%;background:radial-gradient(circle at 35% 30%,rgba(255,255,255,.45),rgba(255,255,255,0) 60%),var(--oc);border:2px solid #3b2814;box-shadow:0 2px 5px rgba(60,35,10,.55);position:relative;display:flex;align-items:center;justify-content:center}
@@ -827,18 +827,19 @@ function menu(){const bs=Object.entries(G.bless);modal(`<h2>${facOf().n}</h2><p 
 
 /* ================= conquest ================= */
 const CREG=[REG[0],REG[1],REG[2],REG[3],REG2[0],REG2[1],REG2[3]];
-CAMPS.push({id:'conq',conq:1,n:'Conquest',d:'Fight for 24 territories against all four rival armies and the monsters in between. Fallen troops are gone for good.',reg:CREG,story:STORY,fin:'wyrm'});
+CAMPS.push({id:'conq',conq:1,n:'Conquest',d:'Fight for 48 territories against all four rival armies and the monsters in between. Fallen troops are gone for good.',reg:CREG,story:STORY,fin:'wyrm'});
 const TER=[
-{n:'Millbrook',x:16,y:74,g:0},{n:'Greenvale Keep',x:26,y:88,g:0,cap:1},{n:'Oakhollow',x:8,y:92,g:0},
-{n:'Cinder Gate',x:20,y:60,g:1},{n:'Ashfall',x:32,y:40,g:1},{n:"Grakk's Hold",x:13,y:44,g:1,cap:1},
-{n:'Rimeguard',x:58,y:26,g:2},{n:'Frostspire',x:70,y:10,g:2,cap:1},{n:'Wolf Pass',x:46,y:14,g:2},
-{n:'Bone Bridge',x:72,y:40,g:3},{n:'Dusk Citadel',x:89,y:34,g:3,cap:1},{n:'Blackmoor',x:86,y:52,g:3},
-{n:'Mirewood',x:56,y:60,g:4,cap:1},{n:'Fenreach',x:42,y:72,g:4},{n:'Toadhollow',x:54,y:82,g:4},{n:'Crossroads',x:46,y:44,g:4},
-{n:'Thornwick',x:10,y:10,g:6},{n:'Elder Glade',x:27,y:20,g:6},{n:'Hollowroot',x:11,y:30,g:6},{n:'Icefang',x:88,y:14,g:2},
-{n:'Dunesend',x:70,y:70,g:5},{n:'Saltpan',x:90,y:68,g:5},{n:'Sunscorch',x:82,y:86,g:5},{n:'Oasis',x:66,y:93,g:5}];
+{n:'Millbrook',x:26.1,y:66.7,g:0},{n:'Greenvale Keep',x:33.1,y:76.4,g:0,cap:1},{n:'Oakhollow',x:20.6,y:79.2,g:0},
+{n:'Cinder Gate',x:28.9,y:56.9,g:1},{n:'Ashfall',x:37.3,y:42.9,g:1},{n:"Grakk's Hold",x:24,y:45.7,g:1,cap:1},
+{n:'Rimeguard',x:55.4,y:33.1,g:2},{n:'Frostspire',x:63.7,y:22,g:2,cap:1},{n:'Wolf Pass',x:47,y:24.8,g:2},
+{n:'Bone Bridge',x:65.1,y:42.9,g:3},{n:'Dusk Citadel',x:76.9,y:38.7,g:3,cap:1},{n:'Blackmoor',x:74.9,y:51.3,g:3},
+{n:'Mirewood',x:54,y:56.9,g:4,cap:1},{n:'Fenreach',x:44.2,y:65.3,g:4},{n:'Toadhollow',x:52.6,y:72.2,g:4},{n:'Crossroads',x:47,y:45.7,g:4},
+{n:'Thornwick',x:22,y:22,g:6},{n:'Elder Glade',x:33.8,y:29,g:6},{n:'Hollowroot',x:22.7,y:35.9,g:6},{n:'Icefang',x:76.2,y:24.8,g:2},
+{n:'Dunesend',x:63.7,y:63.9,g:5},{n:'Saltpan',x:77.6,y:62.5,g:5},{n:'Sunscorch',x:72.1,y:75,g:5},{n:'Oasis',x:60.9,y:79.9,g:5},
+{n:'Mistveil',x:8,y:10,g:6},{n:'Briarmoor',x:8,y:24,g:6},{n:'Smokereach',x:8,y:38,g:1},{n:'Skullcrag',x:8,y:52,g:1},{n:'Westmarch',x:8,y:66,g:0},{n:'Fairhaven',x:8,y:80,g:0},{n:'Seawatch',x:8,y:93,g:0},{n:'Silverbough',x:20,y:7,g:6},{n:'Moonwell',x:34,y:7,g:6},{n:'Howling Peak',x:48,y:7,g:2},{n:'Glacier Hold',x:62,y:7,g:2},{n:'Hoarfrost',x:77,y:7,g:2},{n:'Northwatch',x:91,y:7,g:2},{n:'Iceveil',x:92,y:20,g:2},{n:'Gravemoor',x:92,y:33,g:3},{n:'Ravenhold',x:92,y:46,g:3},{n:'Dustwind',x:92,y:59,g:5},{n:'Mirage Flats',x:92,y:72,g:5},{n:'Scorpion Gulch',x:92,y:85,g:5},{n:'Riverbend',x:22,y:93,g:0},{n:'Mudwater',x:36,y:93,g:4},{n:'Croaking Fen',x:49,y:93,g:4},{n:'Bleached Sands',x:62,y:93,g:5},{n:'Sandscar',x:75,y:93,g:5}];
 const CAPS=[1,5,7,10,12];
 function vorCells(P,w,h){return P.map((s,i)=>{let poly=[{x:0,y:0,l:-1},{x:w,y:0,l:-1},{x:w,y:h,l:-1},{x:0,y:h,l:-1}];P.forEach((o,j)=>{if(j===i||!poly.length)return;const nx=o.x-s.x,ny=o.y-s.y,mx=(o.x+s.x)/2,my=(o.y+s.y)/2;const ins=p=>(p.x-mx)*nx+(p.y-my)*ny<=0;const X=(p,q)=>{const a=(p.x-mx)*nx+(p.y-my)*ny,b=(q.x-mx)*nx+(q.y-my)*ny,t=a/(a-b);return{x:p.x+(q.x-p.x)*t,y:p.y+(q.y-p.y)*t}};const out=[];for(let k=0;k<poly.length;k++){const p=poly[k],q=poly[(k+1)%poly.length],ip=ins(p),iq=ins(q);if(ip){out.push({x:p.x,y:p.y,l:p.l});if(!iq)out.push({...X(p,q),l:j})}else if(iq)out.push({...X(p,q),l:p.l})}poly=out});return poly})}
-const ADJ=TER.map(()=>[]);vorCells(TER.map(t=>({x:t.x*7.8,y:t.y*9})),780,900).forEach((poly,i)=>poly.forEach((v,k)=>{const q=poly[(k+1)%poly.length];if(v.l>i&&Math.hypot(q.x-v.x,q.y-v.y)>18){ADJ[i].push(v.l);ADJ[v.l].push(i)}}));
+const MW=1120,MH=1290;const ADJ=TER.map(()=>[]);vorCells(TER.map(t=>({x:t.x*MW/100,y:t.y*MH/100})),MW,MH).forEach((poly,i)=>poly.forEach((v,k)=>{const q=poly[(k+1)%poly.length];if(v.l>i&&Math.hypot(q.x-v.x,q.y-v.y)>18){ADJ[i].push(v.l);ADJ[v.l].push(i)}}));
 const isConq=()=>!!(G&&G.mode==='conq');
 const rIdx=()=>isConq()?(G.bgR||0):regOf(G.round);
 const eStr=l=>l.reduce((s,e)=>s+FOES[e.k].c*(e.elite?1.8:1),0);
@@ -953,7 +954,7 @@ const head=`<div class="info"><span class="tdot" style="background:${ownCol(T.ow
 if(T.own==='p'){const th=ADJ[i].filter(j=>C.t[j].own!=='p'&&C.t[j].own!=='m'&&C.t[j].units.length>=2&&eStr(C.t[j].units)>pStr(T)*.95);const us=gUnits(T);const dests=ADJ[i].filter(j=>C.t[j].own==='p');h=head+`${th.length?`<p class="thrl">⚠ Threatened from ${th.map(j=>TER[j].n).join(' and ')}. Reinforce it!</p>`:''}<div class="gar">${us.length?us.map(b=>`<img src="${portrait(b.t)}" alt="" class="${b.hero?'hr':''}">`).join(''):'<span class="sm">Empty! Any attack takes it.</span>'}</div><div class="acts"><button data-a="cman">Garrison</button><button data-a="cmove" ${us.length&&dests.length?'':'disabled'}>Move</button>${end}</div>`}
 else{const srcs=ADJ[i].filter(j=>C.t[j].own==='p'&&!C.used[j]&&gUnits(C.t[j]).length);h=head+`<div class="gar">${T.units.length?T.units.map(e=>`<img src="${portrait(e.k,'e')}" alt="" class="${e.elite?'el':''}">`).join(''):'<span class="sm">Undefended.</span>'}</div><div class="acts"><button class="gld" data-a="catk" ${srcs.length?'':'disabled'}>${srcs.length?'⚔ Attack':ADJ[i].some(j=>C.t[j].own==='p')?'Troops are tired':'Not adjacent'}</button>${end}</div>`}}
 p.innerHTML=h}
-function mapTools(c,w,h){const k=w/700,INK='#3b2814';const hs=(a,b)=>{const v=Math.sin(a*12.9898+b*78.233)*43758.5453;return v-Math.floor(v)};const nz=(t,s)=>Math.sin(t*1.7+s)*.5+Math.sin(t*3.1+s*2.3)*.3+Math.sin(t*7.3+s*.7)*.2;
+function mapTools(c,w,h){const k=w/1090,INK='#3b2814';const hs=(a,b)=>{const v=Math.sin(a*12.9898+b*78.233)*43758.5453;return v-Math.floor(v)};const nz=(t,s)=>Math.sin(t*1.7+s)*.5+Math.sin(t*3.1+s*2.3)*.3+Math.sin(t*7.3+s*.7)*.2;
 const isl=off=>{const m=w*.045-off,pts=[],N=260,W=w-2*m,H=h-2*m,per=2*(W+H);for(let i=0;i<=N;i++){let u=i/N*per,x,y,nx,ny;if(u<W){x=m+u;y=m;nx=0;ny=-1}else if((u-=W)<H){x=w-m;y=m+u;nx=1;ny=0}else if((u-=H)<W){x=w-m-u;y=h-m;nx=0;ny=1}else{u-=W;x=m;y=h-m-u;nx=-1;ny=0}const j=(nz(i/N*46,3)*8+nz(i/N*13,8)*7)*k;pts.push([x+nx*j,y+ny*j])}c.beginPath();pts.forEach(([x,y],i)=>i?c.lineTo(x,y):c.moveTo(x,y));c.closePath()};
 const wob=(a,b,seed,amp)=>{const L=Math.hypot(b.x-a.x,b.y-a.y)||1,n=Math.max(2,Math.round(L/(7*k))),nx=-(b.y-a.y)/L,ny=(b.x-a.x)/L,out=[];for(let i=0;i<=n;i++){const t=i/n,o=nz(t*L*.05/k,seed)*amp*k*Math.sin(t*Math.PI);out.push([a.x+(b.x-a.x)*t+nx*o,a.y+(b.y-a.y)*t+ny*o])}return out};
 const line=pts=>{c.beginPath();pts.forEach(([x,y],i)=>i?c.lineTo(x,y):c.moveTo(x,y))};
@@ -1016,7 +1017,7 @@ const cx=w*.93,cy=h*.945,R=20*k;c.save();c.translate(cx,cy);c.strokeStyle=INK;c.
 c.strokeStyle='rgba(59,40,20,.7)';c.lineWidth=4*k;c.strokeRect(4*k,4*k,w-8*k,h-8*k);c.lineWidth=1.2*k;c.strokeRect(11*k,11*k,w-22*k,h-22*k);
 c.fillStyle=rg(c,w/2,h/2,Math.min(w,h)*.5,Math.max(w,h)*.8,['rgba(90,55,20,0)','rgba(90,55,20,.3)']);c.fillRect(0,0,w,h)}
 const MV={x:null,y:null,z:1};
-function fitMap(center){const w=$('#mapw'),m=$('#mapi');if(!w||!m)return;const W=w.clientWidth,H=w.clientHeight,r=780/900;let mw,mh;if(MV.z){mw=Math.max(W*1.85,640);mh=mw/r}else{mw=W;mh=mw/r;if(mh>H){mh=H;mw=mh*r}}m.style.width=mw+'px';m.style.height=mh+'px';m.classList.toggle('far',!MV.z);
+function fitMap(center){const w=$('#mapw'),m=$('#mapi');if(!w||!m)return;const W=w.clientWidth,H=w.clientHeight,r=MW/MH;let mw,mh;if(MV.z){mw=Math.max(W*2.9,MW);mh=mw/r}else{mw=W;mh=mw/r;if(mh>H){mh=H;mw=mh*r}}m.style.width=mw+'px';m.style.height=mh+'px';m.classList.toggle('far',!MV.z);
 if(center!=null||MV.x==null){const i=center!=null?center:(G.conq.sel!=null?G.conq.sel:1);MV.x=W/2-TER[i].x/100*mw;MV.y=H/2-TER[i].y/100*mh}panTo(MV.x,MV.y)}
 function panTo(x,y){const w=$('#mapw'),m=$('#mapi');if(!w||!m)return;const W=w.clientWidth,H=w.clientHeight,mw=m.offsetWidth,mh=m.offsetHeight;MV.x=mw<=W?(W-mw)/2:Math.min(0,Math.max(W-mw,x));MV.y=mh<=H?(H-mh)/2:Math.min(0,Math.max(H-mh,y));m.style.transform=`translate(${MV.x}px,${MV.y}px)`}
 function bindPan(){const w=$('#mapw');if(!w)return;let st=null;w.addEventListener('pointerdown',e=>{if(e.target.closest('.mz'))return;st={x:e.clientX,y:e.clientY,mx:MV.x,my:MV.y,mv:false}});w.addEventListener('pointermove',e=>{if(!st)return;const dx=e.clientX-st.x,dy=e.clientY-st.y;if(!st.mv&&Math.hypot(dx,dy)>8)st.mv=true;if(st.mv)panTo(st.mx+dx,st.my+dy)});const end=()=>{if(st&&st.mv){w.dataset.drag='1';setTimeout(()=>{w.dataset.drag=''},60)}st=null};w.addEventListener('pointerup',end);w.addEventListener('pointercancel',end);w.addEventListener('pointerleave',end);w.addEventListener('click',e=>{if(w.dataset.drag==='1'){e.stopPropagation();e.preventDefault()}},true)}
@@ -1079,7 +1080,7 @@ czoom:()=>{const w=$('#mapw'),m=$('#mapi');if(!w||!m)return;const fx=(w.clientWi
 cend:()=>{const C=G.conq;if(C.over)return;sfx('horn');C.pq=[];aiPhase();nextDefense()}
 });
 function conqHelp(cb){modal(`<h2>Conquest</h2>
-<p><b>The map.</b> 24 lands. Drag to explore it, or tap ⤢ to see the whole realm. You start in Greenvale; the four rival armies hold their own capitals ♛, and monsters lurk in between.</p>
+<p><b>The map.</b> 48 lands. Drag to explore it, or tap ⤢ to see the whole realm. You start in Greenvale; the four rival armies hold their own capitals ♛, and monsters lurk in between.</p>
 <p><b>Your turn.</b> Tap a land you hold to open its <b>Garrison</b>: recruit and arrange troops there, just like before a battle. <b>Move</b> troops between neighbouring lands you hold.</p>
 <p><b>Attack.</b> Tap an enemy land next to yours and press Attack. The troops of your land fight on the normal battlefield. Win and your survivors move in. Each land can attack once per turn.</p>
 <p><b>Death is final.</b> Troops who fall in battle are gone for good. Your Hero is only wounded and returns at your capital next turn.</p>
